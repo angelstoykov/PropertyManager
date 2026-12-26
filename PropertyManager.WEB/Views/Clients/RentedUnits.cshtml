@@ -1,7 +1,14 @@
+@using PropertyManager.Domain.Leases
 @using PropertyManager.Domain.Models.Enums
 @using PropertyManager.WEB.ViewModels.Clients
 
 @model ClientRentedUnitsViewModel
+
+@{
+    var today = SofiaCalendar.Today();
+    var defaultTermMonths = 12;
+    var defaultEffectiveTo = LeaseDateCalendar.CalculateEffectiveTo(today, defaultTermMonths);
+}
 
 <h2>Rented Units</h2>
 
@@ -16,41 +23,64 @@
     <div class="alert alert-danger">@error</div>
 }
 
-<form asp-action="AddRentedUnit" method="post" class="row g-2 align-items-end mb-4" id="addRentedUnitForm">
+<form asp-action="AddRentedUnit" method="post" class="mb-4" id="addRentedUnitForm">
     <input type="hidden" name="clientId" value="@Model.ClientId" />
-    <div class="col-md-3">
-        <label class="form-label" for="propertySelect">Property</label>
-        <select id="propertySelect" class="form-select" required>
-            <option value="">-- Select property --</option>
-            @foreach (var property in Model.AvailableProperties)
-            {
-                <option value="@property.Id">@property.Name - @property.Address</option>
-            }
-        </select>
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label" for="propertySelect">Property</label>
+            <select id="propertySelect" class="form-select" required>
+                <option value="">-- Select property --</option>
+                @foreach (var property in Model.AvailableProperties)
+                {
+                    <option value="@property.Id">@property.Name - @property.Address</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="unitSelect">Unit</label>
+            <select id="unitSelect" name="unitId" class="form-select" required disabled>
+                <option value="">-- Select unit --</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="leaseSelect">Contract</label>
+            <select id="leaseSelect" name="leaseId" class="form-select">
+                <option value="">New contract</option>
+                @foreach (var lease in Model.Leases)
+                {
+                    var unitLabel = lease.Units.Count == 1 ? "1 unit" : $"{lease.Units.Count} units";
+                    <option value="@lease.LeaseId">Contract from @lease.EffectiveFrom.ToString("yyyy-MM-dd") — @unitLabel</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn btn-primary">Add</button>
+        </div>
     </div>
-    <div class="col-md-3">
-        <label class="form-label" for="unitSelect">Unit</label>
-        <select id="unitSelect" name="unitId" class="form-select" required disabled>
-            <option value="">-- Select unit --</option>
-        </select>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label" for="leaseSelect">Contract</label>
-        <select id="leaseSelect" name="leaseId" class="form-select">
-            <option value="">New contract</option>
-            @foreach (var lease in Model.Leases)
-            {
-                var unitLabel = lease.Units.Count == 1 ? "1 unit" : $"{lease.Units.Count} units";
-                <option value="@lease.LeaseId">Contract from @lease.StartDate.ToString("yyyy-MM-dd") — @unitLabel</option>
-            }
-        </select>
-    </div>
-    <div class="col-md-2" id="leaseStartGroup">
-        <label class="form-label" for="leaseStartDate">Lease start</label>
-        <input id="leaseStartDate" type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
-    </div>
-    <div class="col-md-1">
-        <button type="submit" class="btn btn-primary">Add</button>
+
+    <div class="row g-2 align-items-end mt-2" id="leaseDatesGroup">
+        <div class="col-md-2">
+            <label class="form-label" for="signedAt">Дата на сключване</label>
+            <input id="signedAt" type="date" name="signedAt" value="@today.ToString("yyyy-MM-dd")" class="form-control lease-date-input" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="effectiveFrom">Дата на влизане в сила</label>
+            <input id="effectiveFrom" type="date" name="effectiveFrom" value="@today.ToString("yyyy-MM-dd")" class="form-control lease-date-input lease-effective-from" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="termMonths">Срок (месеци)</label>
+            <input id="termMonths" type="number" name="termMonths" value="@defaultTermMonths" min="1" step="1" class="form-control lease-date-input lease-term-months" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="effectiveTo">Крайна дата</label>
+            <input id="effectiveTo" type="date" name="effectiveTo" value="@defaultEffectiveTo.ToString("yyyy-MM-dd")" class="form-control lease-date-input lease-effective-to" required />
+        </div>
+        <div class="col-md-2">
+            <div class="form-check mt-4">
+                <input id="isIndefinite" type="checkbox" name="isIndefinite" value="true" class="form-check-input lease-date-input" />
+                <label class="form-check-label" for="isIndefinite">Безсрочен</label>
+            </div>
+        </div>
     </div>
 </form>
 
@@ -75,14 +105,30 @@
             {
                 <tr class="table-light">
                     <td colspan="3">
-                        <form asp-action="UpdateLeaseStartDate" method="post" class="row g-2 align-items-center">
+                        <form asp-action="UpdateLeaseDates" method="post" class="row g-2 align-items-end lease-dates-form">
                             <input type="hidden" name="clientId" value="@Model.ClientId" />
                             <input type="hidden" name="leaseId" value="@lease.LeaseId" />
-                            <div class="col-auto">
-                                <label class="col-form-label" for="leaseStart-@lease.LeaseId">Lease start</label>
+                            <div class="col-md-2">
+                                <label class="form-label" for="signedAt-@lease.LeaseId">Дата на сключване</label>
+                                <input id="signedAt-@lease.LeaseId" type="date" name="signedAt" value="@lease.SignedAt.ToString("yyyy-MM-dd")" class="form-control lease-signed-at" required />
                             </div>
-                            <div class="col-auto">
-                                <input id="leaseStart-@lease.LeaseId" type="date" name="startDate" value="@lease.StartDate.ToString("yyyy-MM-dd")" class="form-control" required />
+                            <div class="col-md-2">
+                                <label class="form-label" for="effectiveFrom-@lease.LeaseId">Дата на влизане в сила</label>
+                                <input id="effectiveFrom-@lease.LeaseId" type="date" name="effectiveFrom" value="@lease.EffectiveFrom.ToString("yyyy-MM-dd")" class="form-control lease-effective-from" required />
+                            </div>
+                            <div class="col-md-1">
+                                <label class="form-label" for="termMonths-@lease.LeaseId">Срок</label>
+                                <input id="termMonths-@lease.LeaseId" type="number" name="termMonths" value="@lease.TermMonths" min="1" step="1" class="form-control lease-term-months" required />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" for="effectiveTo-@lease.LeaseId">Крайна дата</label>
+                                <input id="effectiveTo-@lease.LeaseId" type="date" name="effectiveTo" value="@lease.EffectiveTo.ToString("yyyy-MM-dd")" class="form-control lease-effective-to" required />
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-check mt-4">
+                                    <input id="isIndefinite-@lease.LeaseId" type="checkbox" name="isIndefinite" value="true" class="form-check-input" @(lease.IsIndefinite ? "checked" : null) />
+                                    <label class="form-check-label" for="isIndefinite-@lease.LeaseId">Безсрочен</label>
+                                </div>
                             </div>
                             <div class="col-auto">
                                 <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>

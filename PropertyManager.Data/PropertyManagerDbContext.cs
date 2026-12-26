@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PropertyManager.Data.Identity;
 using PropertyManager.Domain.Models.Entities;
 
@@ -45,6 +46,7 @@ namespace PropertyManager.Data
                 entity.Property(l => l.MonthlyRent).HasColumnType("decimal(18,2)");
                 entity.Property(l => l.DepositAmount).HasColumnType("decimal(18,2)");
                 entity.Property(l => l.StartDate).HasColumnType("date");
+                ConfigureLeaseContractDates(entity);
 
                 entity.HasOne(l => l.Client)
                     .WithMany(c => c.Leases)
@@ -75,6 +77,7 @@ namespace PropertyManager.Data
                       .HasColumnType("decimal(18,2)");
 
                 entity.Property(l => l.StartDate).HasColumnType("date");
+                ConfigureLeaseContractDates(entity);
 
                 entity.HasOne(l => l.Client)
                       .WithMany(c => c.Leases)
@@ -283,6 +286,15 @@ namespace PropertyManager.Data
             });
 
             base.OnModelCreating(modelBuilder);
+        }
+
+        private static void ConfigureLeaseContractDates(EntityTypeBuilder<Lease> entity)
+        {
+            entity.Property(l => l.SignedAt).HasColumnType("date");
+            entity.Property(l => l.EffectiveFrom).HasColumnType("date");
+            entity.Property(l => l.EffectiveTo).HasColumnType("date");
+            entity.Property(l => l.TermMonths).IsRequired();
+            entity.Property(l => l.IsIndefinite).IsRequired().HasDefaultValue(false);
         }
 
         public DbSet<Property> Properties => Set<Property>();

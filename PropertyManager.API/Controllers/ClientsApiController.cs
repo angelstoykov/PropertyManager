@@ -136,7 +136,7 @@ namespace PropertyManager.API.Controllers
 
             try
             {
-                await _clientsService.AddRentedUnitAsync(id, unitId, dto?.LeaseId, dto?.StartDate);
+                await _clientsService.AddRentedUnitAsync(id, unitId, dto);
                 return NoContent();
             }
             catch (InvalidOperationException ex)
@@ -146,14 +146,14 @@ namespace PropertyManager.API.Controllers
         }
 
         [HttpPut("{id}/leases/{leaseId}")]
-        public async Task<IActionResult> UpdateLeaseStartDate(int id, int leaseId, [FromBody] UpdateLeaseStartDateDto dto)
+        public async Task<IActionResult> UpdateLeaseDates(int id, int leaseId, [FromBody] UpdateLeaseDatesDto dto)
         {
             if (await _clientsService.GetByIdAsync(id, CurrentAccess()) == null)
                 return NotFound();
 
             try
             {
-                await _clientsService.UpdateLeaseStartDateAsync(id, leaseId, dto.StartDate);
+                await _clientsService.UpdateLeaseDatesAsync(id, leaseId, dto);
                 return NoContent();
             }
             catch (InvalidOperationException ex)

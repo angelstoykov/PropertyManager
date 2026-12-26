@@ -16,8 +16,8 @@ namespace PropertyManager.Application.Services.Contracts
         Task<IReadOnlyList<ClientLeaseDto>> GetRentedUnitsAsync(int clientId);
         Task<IReadOnlyList<PropertyListItemDto>> GetAvailablePropertiesAsync();
         Task<IReadOnlyList<UnitListItemDto>> GetAvailableUnitsByPropertyIdAsync(int propertyId);
-        Task AddRentedUnitAsync(int clientId, int unitId, int? leaseId, DateTime? startDate);
-        Task UpdateLeaseStartDateAsync(int clientId, int leaseId, DateTime startDate);
+        Task AddRentedUnitAsync(int clientId, int unitId, AddRentedUnitDto? dto);
+        Task UpdateLeaseDatesAsync(int clientId, int leaseId, UpdateLeaseDatesDto dto);
         Task RemoveRentedUnitAsync(int clientId, int unitId);
     }
 }
