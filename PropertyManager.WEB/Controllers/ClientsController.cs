@@ -330,11 +330,27 @@ namespace PropertyManager.WEB.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> AddRentedUnit(int clientId, int unitId, int? leaseId, DateTime? startDate)
+        public async Task<IActionResult> AddRentedUnit(
+            int clientId,
+            int unitId,
+            int? leaseId,
+            DateTime? signedAt,
+            DateTime? effectiveFrom,
+            int? termMonths,
+            DateTime? effectiveTo,
+            bool isIndefinite = false)
         {
             try
             {
-                await _clientsApiClient.AddRentedUnitAsync(clientId, unitId, leaseId, startDate);
+                await _clientsApiClient.AddRentedUnitAsync(clientId, unitId, new AddRentedUnitDto
+                {
+                    LeaseId = leaseId,
+                    SignedAt = signedAt,
+                    EffectiveFrom = effectiveFrom,
+                    TermMonths = termMonths,
+                    EffectiveTo = effectiveTo,
+                    IsIndefinite = isIndefinite
+                });
             }
             catch (InvalidOperationException ex)
             {
@@ -345,11 +361,25 @@ namespace PropertyManager.WEB.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> UpdateLeaseStartDate(int clientId, int leaseId, DateTime startDate)
+        public async Task<IActionResult> UpdateLeaseDates(
+            int clientId,
+            int leaseId,
+            DateTime? signedAt,
+            DateTime? effectiveFrom,
+            int? termMonths,
+            DateTime? effectiveTo,
+            bool isIndefinite = false)
         {
             try
             {
-                await _clientsApiClient.UpdateLeaseStartDateAsync(clientId, leaseId, startDate);
+                await _clientsApiClient.UpdateLeaseDatesAsync(clientId, leaseId, new UpdateLeaseDatesDto
+                {
+                    SignedAt = signedAt,
+                    EffectiveFrom = effectiveFrom,
+                    TermMonths = termMonths,
+                    EffectiveTo = effectiveTo,
+                    IsIndefinite = isIndefinite
+                });
             }
             catch (InvalidOperationException ex)
             {

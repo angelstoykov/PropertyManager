@@ -429,16 +429,33 @@ namespace PropertyManager.Data.Migrations
                     b.Property<decimal>("DepositAmount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("EffectiveTo")
+                        .HasColumnType("date");
+
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsIndefinite")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<decimal>("MonthlyRent")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("SignedAt")
+                        .HasColumnType("date");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("date");
 
                     b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TermMonths")
                         .HasColumnType("int");
 
                     b.HasKey("Id");

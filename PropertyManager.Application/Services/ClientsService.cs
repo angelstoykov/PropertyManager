@@ -7,6 +7,7 @@ using PropertyManager.Application.DTOs.Properties;
 using PropertyManager.Application.Services.Contracts;
 using PropertyManager.Data;
 using PropertyManager.Domain.Constants;
+using PropertyManager.Domain.Leases;
 using PropertyManager.Domain.Models.Entities;
 using PropertyManager.Domain.Models.Enums;
 
@@ -242,7 +243,12 @@ namespace PropertyManager.Application.Services
                 .Select(l => new ClientLeaseDto
                 {
                     LeaseId = l.Id,
-                    StartDate = l.StartDate,
+                    StartDate = l.EffectiveFrom,
+                    SignedAt = l.SignedAt,
+                    EffectiveFrom = l.EffectiveFrom,
+                    TermMonths = l.TermMonths,
+                    EffectiveTo = l.EffectiveTo,
+                    IsIndefinite = l.IsIndefinite,
                     Units = l.Units
                         .Select(lu => new ClientRentedUnitDto
                         {
@@ -256,7 +262,7 @@ namespace PropertyManager.Application.Services
                 .ToListAsync();
 
             return leases
-                .OrderBy(l => l.StartDate)
+                .OrderBy(l => l.EffectiveFrom)
                 .ThenBy(l => l.LeaseId)
                 .Select(l =>
                 {
@@ -306,8 +312,11 @@ namespace PropertyManager.Application.Services
                 .ToListAsync();
         }
 
-        public async Task AddRentedUnitAsync(int clientId, int unitId, int? leaseId, DateTime? startDate)
+        public async Task AddRentedUnitAsync(int clientId, int unitId, AddRentedUnitDto? dto)
         {
+            dto ??= new AddRentedUnitDto();
+            var leaseId = dto.LeaseId;
+
             var client = await _context.Clients
                 .Include(c => c.ClientUnits)
                 .FirstOrDefaultAsync(c => c.Id == clientId);
@@ -344,14 +353,15 @@ namespace PropertyManager.Application.Services
             }
             else
             {
+                var dates = NormalizeContractDates(dto);
                 lease = new Lease
                 {
                     ClientId = clientId,
-                    StartDate = (startDate ?? DateTime.Today).Date,
                     MonthlyRent = 0,
                     DepositAmount = 0,
                     Status = LeaseStatus.Active
                 };
+                ApplyContractDates(lease, dates);
                 _context.Leases.Add(lease);
             }
 
@@ -363,7 +373,7 @@ namespace PropertyManager.Application.Services
             await _context.SaveChangesAsync();
         }
 
-        public async Task UpdateLeaseStartDateAsync(int clientId, int leaseId, DateTime startDate)
+        public async Task UpdateLeaseDatesAsync(int clientId, int leaseId, UpdateLeaseDatesDto dto)
         {
             var lease = await _context.Leases
                 .FirstOrDefaultAsync(l => l.Id == leaseId && l.ClientId == clientId);
@@ -371,8 +381,34 @@ namespace PropertyManager.Application.Services
             if (lease == null)
                 throw new InvalidOperationException("Contract not found.");
 
-            lease.StartDate = startDate.Date;
+            ApplyContractDates(lease, NormalizeContractDates(dto));
             await _context.SaveChangesAsync();
+        }
+
+        private static LeaseContractDatesDto NormalizeContractDates(LeaseContractDatesDto dto)
+        {
+            if (dto.EffectiveFrom is null && dto is AddRentedUnitDto add && add.StartDate is not null)
+                dto.EffectiveFrom = add.StartDate;
+
+            var error = LeaseDateRules.Validate(dto.SignedAt, dto.EffectiveFrom, dto.TermMonths, dto.EffectiveTo);
+            if (error != null)
+                throw new InvalidOperationException(error);
+
+            return dto;
+        }
+
+        private static void ApplyContractDates(Lease lease, LeaseContractDatesDto dto)
+        {
+            var signedAt = SofiaCalendar.ToDateTime(SofiaCalendar.ToDateOnly(dto.SignedAt!.Value));
+            var effectiveFrom = SofiaCalendar.ToDateTime(SofiaCalendar.ToDateOnly(dto.EffectiveFrom!.Value));
+            var effectiveTo = SofiaCalendar.ToDateTime(SofiaCalendar.ToDateOnly(dto.EffectiveTo!.Value));
+
+            lease.SignedAt = signedAt;
+            lease.EffectiveFrom = effectiveFrom;
+            lease.StartDate = effectiveFrom;
+            lease.TermMonths = dto.TermMonths!.Value;
+            lease.EffectiveTo = effectiveTo;
+            lease.IsIndefinite = dto.IsIndefinite;
         }
 
         public async Task RemoveRentedUnitAsync(int clientId, int unitId)

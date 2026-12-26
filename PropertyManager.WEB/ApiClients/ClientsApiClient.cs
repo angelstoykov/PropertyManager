@@ -129,19 +129,19 @@ namespace PropertyManager.WEB.ApiClients
             return result ?? Array.Empty<UnitListItemDto>();
         }
 
-        public async Task AddRentedUnitAsync(int clientId, int unitId, int? leaseId, DateTime? startDate)
+        public async Task AddRentedUnitAsync(int clientId, int unitId, AddRentedUnitDto dto)
         {
             var response = await _httpClient.PostAsJsonAsync(
                 $"{api}/{clientId}/units/{unitId}",
-                new AddRentedUnitDto { LeaseId = leaseId, StartDate = startDate });
+                dto);
             await EnsureSuccessAsync(response);
         }
 
-        public async Task UpdateLeaseStartDateAsync(int clientId, int leaseId, DateTime startDate)
+        public async Task UpdateLeaseDatesAsync(int clientId, int leaseId, UpdateLeaseDatesDto dto)
         {
             var response = await _httpClient.PutAsJsonAsync(
                 $"{api}/{clientId}/leases/{leaseId}",
-                new UpdateLeaseStartDateDto { StartDate = startDate });
+                dto);
             await EnsureSuccessAsync(response);
         }
 
